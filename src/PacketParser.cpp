@@ -67,6 +67,7 @@ RadiotapInfo parseRadiotapInfo(const unsigned char *data, int caplen) {
                    (data[wordOffset + 3] << 24);
     presentWords.append(word);
     wordOffset += 4;
+    // if bit 31 is not set, this is the last present word
     if ((word & 0x80000000) == 0) {
       break;
     }
@@ -74,7 +75,7 @@ RadiotapInfo parseRadiotapInfo(const unsigned char *data, int caplen) {
 
   int fieldsOffset = 4 + (presentWords.size() * 4);
   int cursor = fieldsOffset;
-
+  // radiotap fields legend https://www.radiotap.org/fields/defined
   for (int w = 0; w < presentWords.size(); ++w) {
     quint32 word = presentWords[w];
     for (int bit = 0; bit < 32; ++bit) {
@@ -275,6 +276,7 @@ ParsedPacket PacketParser::parse80211(const pcap_pkthdr *hdr, const unsigned cha
     return pkt;
   }
 
+  //frame control bytes legend https://www.geeksforgeeks.org/computer-networks/ieee-802-11-mac-frame/
   const unsigned char *p = data + offset;
   quint16 fc = p[0] | (p[1] << 8);
   quint8 type = (fc >> 2) & 0x03;
@@ -394,7 +396,8 @@ ParsedPacket PacketParser::parseIpTcp(const unsigned char *data, int len, Parsed
 
   pkt.srcIp = QString("%1.%2.%3.%4").arg(data[12]).arg(data[13]).arg(data[14]).arg(data[15]);
   pkt.dstIp = QString("%1.%2.%3.%4").arg(data[16]).arg(data[17]).arg(data[18]).arg(data[19]);
-
+  
+  //check if it's TCP
   if (pkt.ipProtocol != 6) {
     pkt.protocol = "IP";
     return pkt;
@@ -415,7 +418,7 @@ ParsedPacket PacketParser::parseIpTcp(const unsigned char *data, int len, Parsed
   pkt.tcpChecksum = (tcp[16] << 8) | tcp[17];
   pkt.tcpUrgent = (tcp[18] << 8) | tcp[19];
 
-  int tcpHdrLen = ((tcp[12] >> 4) & 0x0F) * 4;
+  int tcpHdrLen = ((tcp[12] >> 4) & 0x0F) * 4; // in TCP data offset is in high nibble and is expressed in 32-bit words hence *4
   pkt.tcpHeaderLen = tcpHdrLen;
   int payloadOffset = ihl + tcpHdrLen;
   int payloadLen = len - payloadOffset;
