@@ -20,7 +20,7 @@ int alignOffset(int offset, int align) {
   int mask = align - 1;
   return (offset + mask) & ~mask;
 }
-
+//radiotap fields legend https://www.radiotap.org/fields/defined
 bool getRadiotapFieldInfo(int bit, int *size, int *align) {
   switch (bit) {
     case 0: *size = 8; *align = 8; return true; // TSFT
@@ -75,7 +75,7 @@ RadiotapInfo parseRadiotapInfo(const unsigned char *data, int caplen) {
 
   int fieldsOffset = 4 + (presentWords.size() * 4);
   int cursor = fieldsOffset;
-  // radiotap fields legend https://www.radiotap.org/fields/defined
+
   for (int w = 0; w < presentWords.size(); ++w) {
     quint32 word = presentWords[w];
     for (int bit = 0; bit < 32; ++bit) {
